@@ -1,0 +1,28 @@
+name: Derle ve yayınla
+# main dalına her gönderimde exe derlenir. src/app.h içindeki sürüm daha önce yayınlanmadıysa Releases sayfasına konur.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows-exe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64 cmake
+      - run: cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=cmake/mingw.cmake -DISLAND_REPO="$GITHUB_REPOSITORY" && cmake --build build -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DynamicIsland
+          path: build/DynamicIsland.exe
+      - name: Yeni sürümü yayınla
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          V=$(sed -n 's/.*APP_VERSION L"\([^"]*\)".*/\1/p' src/app.h)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V zaten yayında"; exit 0; fi
+          gh release create "v$V" build/DynamicIsland.exe --target "$GITHUB_SHA" --title "Dynamic Island for Windows $V" --generate-notes --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
