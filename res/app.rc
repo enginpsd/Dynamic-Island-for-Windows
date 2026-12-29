@@ -1,0 +1,26 @@
+#include <windows.h>
+1 ICON "app.ico"
+1 RT_MANIFEST "app.manifest"
+2 RCDATA "WebView2Loader.dll"
+10 RCDATA "fonts/inter-regular.ttf"
+11 RCDATA "fonts/inter-semibold.ttf"
+12 RCDATA "fonts/inter-display-semibold.ttf"
+1 VERSIONINFO
+FILEVERSION 0,18,0,0
+PRODUCTVERSION 0,18,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Dynamic Island for Windows"
+      VALUE "ProductName", "Dynamic Island for Windows"
+      VALUE "FileVersion", "0.18.0"
+      VALUE "OriginalFilename", "DynamicIsland.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END
