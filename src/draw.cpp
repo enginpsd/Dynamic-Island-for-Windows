@@ -411,6 +411,35 @@ static void pageSearch() {
         float right = X1 - 14; if (!e.sub.empty()) { float w = std::min(130.f, std::ceil(width(e.sub, 12, false)) + 2); rightText(e.sub, right, w, y, RH, 12, false, soft()); right -= w + 8; } text(e.title, ix + 34, y, right - ix - 34, RH, 14, e.kind == RES_COPY, white());
     }
 }
+// Kelimelerden bolerek alt alta yazar; kapladigi yuksekligi verir
+static float wrapped(const wstring& s, float x, float y, float w, float size, bool bold, Color c, int most) {
+    std::vector<wstring> l; for (size_t a = 0; a < s.size();) { size_t e = s.find(L' ', a); if (e == wstring::npos) e = s.size(); wstring k = s.substr(a, e - a); a = e + 1; if (!l.empty() && (width(l.back() + L" " + k, size, bold) <= w || int(l.size()) == most)) l.back() += L" " + k; else l.push_back(k); }
+    const float H = std::ceil(size * 1.36f); for (size_t i = 0; i < l.size(); ++i) text(l[i], x, y + H * float(i), w, H, size, bold, c); return H * float(l.size());
+}
+// QR kareleri tam piksele oturur, yoksa kamera zor okur. Bitisik kareler birlesir, bosta kalan koseler yuvarlanir; uc kose isareti vurgu rengini alir.
+static void qrCode(const std::vector<char>& code, int n, float x, float y, float room, Color ink, Color eye) {
+    int k = std::max(1, int(room * S) / (n + 4)), px = int(x * S + (room * S - float(k * n)) / 2 + .5f), py = int(y * S + (room * S - float(k * n)) / 2 + .5f); const float m = float(k) / S, r = m / 2;
+    auto on = [&](int i, int j) { return i >= 0 && j >= 0 && i < n && j < n && code[size_t(j * n + i)]; }; auto corner = [&](int i, int j) { return (i < 7 && j < 7) || (i >= n - 7 && j < 7) || (i < 7 && j >= n - 7); };
+    SolidBrush b(ink), e(eye); for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) { if (!on(i, j) || corner(i, j)) continue; float a = float(px + i * k) / S, c = float(py + j * k) / S; bool l = on(i - 1, j), t = on(i, j - 1), R = on(i + 1, j), d = on(i, j + 1);
+        if (l && R) { g->FillRectangle(&b, a, c, m, m); continue; } if (t && d) { g->FillRectangle(&b, a, c, m, m); continue; }
+        GraphicsPath p; auto q = [&](bool sharp, float cx, float cy, float ang) { if (sharp) p.AddLine(cx, cy, cx, cy); else p.AddArc(cx - (ang == 270 || ang == 0 ? 2 * r : 0), cy - (ang == 0 || ang == 90 ? 2 * r : 0), 2 * r, 2 * r, ang, 90.f); };
+        q(l || t, a, c, 180); q(R || t, a + m, c, 270); q(R || d, a + m, c + m, 0); q(l || d, a, c + m, 90); p.CloseFigure(); g->FillPath(&b, &p); }
+    for (int c = 0; c < 3; ++c) { float a = float(px + (c == 1 ? (n - 7) * k : 0)) / S, d = float(py + (c == 2 ? (n - 7) * k : 0)) / S; GraphicsPath p(FillModeAlternate); roundPath(p, a, d, 7 * m, 7 * m, 2.1f * m); GraphicsPath in; roundPath(in, a + m, d + m, 5 * m, 5 * m, 1.3f * m); p.AddPath(&in, FALSE); g->FillPath(&e, &p); GraphicsPath o; roundPath(o, a + 2 * m, d + 2 * m, 3 * m, 3 * m, .9f * m); g->FillPath(&e, &o); }
+}
+static void pageSend() {
+    const Sending& s = ui.send; card(X0, Y0, CW, BAR_H); wstring z = s.state == SEND_GONE ? L"" : sizeText(s.size); float zw = z.empty() ? 0 : std::ceil(width(z, 13, false)) + 2; if (zw > 0) rightText(z, T1, zw, Y0, BAR_H, 13, false, soft()); text(s.name, T0, Y0, TW - zw - (zw > 0 ? 10 : 0), BAR_H, 14, true, white());
+    const float Y = Y0 + BAR_H + GAP, H = CH - BAR_H - GAP, Q = H - 16, X = X0 + 8 + Q + 14, W = X1 - 12 - X, cx = X0 + 8 + Q / 2, cy = Y + H / 2; card(X0, Y, CW, H);
+    const wchar_t *a, *b; switch (s.state) {
+        case SEND_SEEN: a = tr(L"Telefon bağlandı"); b = tr(L"Telefonda İndir'e dokun"); break; case SEND_MOVE: a = tr(L"Gönderiliyor"); b = tr(L"Telefondaki sayfayı kapatma"); break; case SEND_DONE: a = tr(L"Gönderildi"); b = tr(L"Dosya telefonuna indi"); break;
+        case SEND_GONE: a = tr(L"Dosya açılamadı"); b = tr(L"Taşınmış ya da silinmiş olabilir"); break; case SEND_NONET: a = tr(L"Ağ bağlantısı yok"); b = tr(L"Bilgisayarı Wi-Fi'ye ya da kabloya bağla"); break;
+        default: a = tr(L"Kamerayla okut"); b = GetTickCount64() - s.since >= 15000 ? tr(L"Açılmıyorsa Windows Güvenlik Duvarı'nda izin ver") : tr(L"Telefonun aynı Wi-Fi'de olmalı"); }
+    if ((s.state == SEND_WAIT || s.state == SEND_SEEN) && s.side) { hit(X0, Y, H, H, HIT_QR); // tiklayinca klasik siyah beyaza doner: ters renkli kodu okuyamayan eski kameralar icin
+        if (cfg.plainQr) { box(X0 + 8, Y + 8, Q, Q, R_CARD - 8, Color(255, 255, 255, 255)); qrCode(s.code, s.side, X0 + 8, Y + 8, Q, Color(255, 0, 0, 0), Color(255, 0, 0, 0)); }
+        else { if (cfg.theme == THEME_GLASS) box(X0, Y, H, H, R_CARD, Color(BYTE(90 * A), 0, 0, 0)); qrCode(s.code, s.side, X0, Y, H, white(), contrast(pal.accent, pal.ground) >= 4.5f ? acc() : white()); } }
+    else if (s.state == SEND_MOVE) { const float R = 54; Pen p(col(INK, .14f), 9), q(acc(), 9); q.SetStartCap(LineCapRound); q.SetEndCap(LineCapRound); g->DrawEllipse(&p, cx - R, cy - R, 2 * R, 2 * R); if (s.pct > 0) g->DrawArc(&q, cx - R, cy - R, 2 * R, 2 * R, -90.f, 3.6f * float(std::min(s.pct, 100))); text(percent(s.pct), cx - 40, cy - 18, 80, 36, 24, true, white(), 1); }
+    else { bool ok = s.state == SEND_DONE; dot(cx, cy, 40, ok ? col(0x34C759) : col(INK, .14f)); Color k = ok ? col(0xFFFFFF) : white(); if (ok) { line(cx - 16, cy + 1, cx - 5, cy + 12, 5, k); line(cx - 5, cy + 12, cx + 16, cy - 11, 5, k); } else { line(cx, cy - 15, cx, cy + 4, 5, k); dot(cx, cy + 15, 3, k); } }
+    float h = wrapped(a, X, Y + 16, W, 16, true, white(), 2); wrapped(b, X, Y + 16 + h + 6, W, 13, false, soft(), 5); button(s.state >= SEND_DONE && s.state != SEND_CUT ? tr(L"Tamam") : tr(L"Vazgeç"), X, Y + H - 12 - 32, W, 32, HIT_SENDSTOP);
+}
 static void pageFixture() {
     bool res = ui.seg[P_FIXTURE]; auto& l = res ? ui.data.past : ui.data.next; if (ui.data.next.empty() && ui.data.past.empty()) { noData(LIST_Y, LIST_H); return; }
     int first = listCard(int(l.size()));
@@ -446,7 +475,7 @@ static void pageScorers() {
 
 static void page(int p) {
     if (matchPage(p) && ui.picking()) { pageTeams(); return; }
-    switch (p) { case P_TODAY: pageToday(); break; case P_MUSIC: pageMusic(); break; case P_YOUTUBE: pageYoutube(); break; case P_APPS: pageApps(); break; case P_SETTINGS: pageSettings(); break; case P_SEARCH: pageSearch(); break; case P_MATCH: pageMatch(); break; case P_FIXTURE: pageFixture(); break; case P_TABLE: pageTable(); break; default: pageScorers(); }
+    switch (p) { case P_TODAY: pageToday(); break; case P_MUSIC: pageMusic(); break; case P_YOUTUBE: pageYoutube(); break; case P_APPS: pageApps(); break; case P_SETTINGS: pageSettings(); break; case P_SEARCH: pageSearch(); break; case P_SEND: pageSend(); break; case P_MATCH: pageMatch(); break; case P_FIXTURE: pageFixture(); break; case P_TABLE: pageTable(); break; default: pageScorers(); }
 }
 // ---- sag kenar: ekranlar alt alta ----
 static void railIcon(int p, float x, float y, Color c) { // 16 x 16

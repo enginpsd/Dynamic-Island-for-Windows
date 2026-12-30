@@ -2,14 +2,16 @@
 #ifndef UNICODE
 #define UNICODE
 #endif
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #include <string>
 #include <vector>
 #include <cstdint>
 #define APP L"DynamicIsland"                  // klasor, exe ve kayit adi
 #define TITLE L"Dynamic Island for Windows"     // gorunen ad
-#define APP_VERSION L"0.18.1"
+#define APP_VERSION L"0.19.0"
 
 using std::wstring;
 
@@ -34,7 +36,7 @@ struct Data {
 };
 struct Weather { bool ok = false, day = true; int temp = 0, code = 0, n = 0; int64_t at = 0; struct { int wday, code, hi, lo; } d[5] = {}; };
 struct WeatherReply { wstring city; double lat = 0, lon = 0; bool lookup = false, reached = true, found = false; int error = 0; Weather w; };
-struct Config { int team = 0 /* 0: daha secilmedi */, theme = 0, offset = 0, zoom = 125; bool livePill = false, react = true, wave = true, cover = true, shots = true, notes = true, downloads = true, updates = true; int hide = 0, key = 1, lang = 0; /* hide: gizli sayfalar (bit), key: kisayol, lang: 0 Windows'unki, 1 Turkce, digerleri LNG_ listesi */ wstring city; double lat = 0, lon = 0; wstring league = L"tur.1", leagueName = L"Süper Lig", teamName; };
+struct Config { int team = 0 /* 0: daha secilmedi */, theme = 0, offset = 0, zoom = 125; bool livePill = false, react = true, wave = true, cover = true, shots = true, notes = true, downloads = true, updates = true, plainQr = false; int hide = 0, key = 1, lang = 0; /* hide: gizli sayfalar (bit), key: kisayol, lang: 0 Windows'unki, 1 Turkce, digerleri LNG_ listesi */ wstring city; double lat = 0, lon = 0; wstring league = L"tur.1", leagueName = L"Süper Lig", teamName; };
 struct League { const wchar_t *slug, *name; }; extern const League LEAGUES[]; extern const int LEAGUE_COUNT;
 struct TeamList { wstring slug; std::vector<Team> teams; };
 
@@ -42,7 +44,7 @@ extern Config cfg;
 extern HWND gWnd;
 
 // data.cpp
-enum { WM_DATA = WM_APP + 1, WM_LIVE, WM_LOGOS, WM_WORK_DONE, WM_APPBAR, WM_WEATHER, WM_MEDIA, WM_WEB, WM_VIDEO, WM_VOLUME, WM_AUDIODEV, WM_APPLIST, WM_APPDRAG, WM_FRAME, WM_LYRICS, WM_SHOT, WM_NOTE, WM_TEAMS, WM_SEARCH, WM_SHELF, WM_UPDATE };
+enum { WM_DATA = WM_APP + 1, WM_LIVE, WM_LOGOS, WM_WORK_DONE, WM_APPBAR, WM_WEATHER, WM_MEDIA, WM_WEB, WM_VIDEO, WM_VOLUME, WM_AUDIODEV, WM_APPLIST, WM_APPDRAG, WM_FRAME, WM_LYRICS, WM_SHOT, WM_NOTE, WM_TEAMS, WM_SEARCH, WM_SHELF, WM_UPDATE, WM_SEND };
 int64_t nowSec();
 SYSTEMTIME localTime(int64_t t);
 int dayDiff(int64_t t);                  // bugune gore gun farki

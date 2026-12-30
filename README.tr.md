@@ -2,7 +2,7 @@
 
 [English](README.md) · **Türkçe**
 
-Windows ekranının üst ortasında duran küçük bir ada. Kapalıyken saati, günü ve hava durumunu gösterir. Fareyle üstüne gelince açılır: müzik ve şarkı sözleri, YouTube, uygulamaların ve dosyaların, arama ve takımının canlı maçları.
+Windows ekranının üst ortasında duran küçük bir ada. Kapalıyken saati, günü ve hava durumunu gösterir. Fareyle üstüne gelince açılır: müzik ve şarkı sözleri, YouTube, uygulamaların ve dosyaların, arama ve takımının canlı maçları. Telefona hiçbir şey kurmadan, QR kodla telefonuna dosya da gönderir.
 
 **[DynamicIsland.exe dosyasını indir](../../releases/latest/download/DynamicIsland.exe)** · Windows 10 (1809 ve üstü) ve Windows 11, 64 bit · tek dosya, yaklaşık 1 MB · yönetici izni istemez
 
@@ -54,6 +54,19 @@ Saat, tarih, hava durumu ve 4 günlük tahmin. Şehir, Ayarlar > Genel > Şehir'
 - **Uygulamalar:** en çok kullandıkların, tek tıkla açılır. **Ekle** ile uygulama ya da klasör sabitlersin. Sabitlemek, kaldırmak ya da gizlemek için uygulamaya sağ tıkla.
 - **Raf:** dosyaları kısa süre tutmak için. Dosyayı adanın üstüne bırak, sonra başka bir klasöre ya da programa sürükle. Dosya yerinden oynamaz, raf yalnız nerede olduğunu hatırlar. Açmak, klasörde göstermek ya da raftan çıkarmak için sağ tıkla.
 - Biten indirmeler de rafa düşer.
+
+### Telefona gönder
+Fotoğraf, video ya da belgeyi uygulama, hesap ve kablo olmadan telefonuna atarsın:
+
+1. Dosyayı adanın üstüne bırak, rafa düşsün.
+2. Sağ tıklayıp **Telefona gönder**'i seç.
+3. Çıkan QR kodu telefonunun kamerasıyla okut ve **İndir**'e dokun.
+
+![Dört temada telefona gönder](docs/send.png)
+
+Ada gönderimin yüzdesini gösterir, dosya ulaşınca kendiliğinden kapanır. Fotoğraf ve videolar telefonda önizlemeyle açılır, galeriye kaydetmek için fotoğrafa basılı tut. QR kod temanın rengine uyar.
+
+Bilgisayar ve telefon aynı Wi-Fi'de ya da ev ağında olmalı. iPhone ve Android'de çalışır. Her seferinde tek dosya gönderilir, klasör gönderilmez.
 
 ### Maç
 Üstte dört sekme var:
@@ -117,6 +130,8 @@ Adaya sağ tık > **Ayarlar**.
 | Şarkı görünmüyor | Şarkıyı telefonda değil, bu bilgisayardaki Spotify'da başlat |
 | Bildirimler gelmiyor | Windows Ayarları > Gizlilik > Bildirimler'den izin ver |
 | Kısayol çalışmıyor | Başka bir program kullanıyor olabilir. Ayarlar > Genel > Kısayol'dan başkasını seç |
+| Kamera QR'ı okumuyor | Bazı eski kameralar koyu zemindeki açık renkli kodu okuyamaz. Koda tıklayınca klasik siyah beyaza döner, tercihin hatırlanır |
+| QR'ı okuttum, telefonda sayfa açılmıyor | İkisi de aynı Wi-Fi'de olmalı, misafir ağı olmaz. Windows ilk seferde ağ izni sorabilir, izin ver. Kaçırdıysan: Windows Güvenliği > Güvenlik duvarı > Bir uygulamaya güvenlik duvarını geçme izni ver, `DynamicIsland` satırında kullandığın ağ türünü işaretle |
 | Şarkı sözü yok | Her şarkı söz arşivinde bulunmuyor |
 | Ada yanlış yerde | Ayarlar > Hakkında > Adayı ortaya al |
 | Başka bir sorun | Ayarlar > Hakkında > Durum bilgisi'ndeki yazıyla bir [kayıt aç](../../issues) |
@@ -129,6 +144,7 @@ Hesap yok, takip yok. Program internete yalnız adada gördüğün şeyler için
 - **Şarkı sözleri:** şarkının adı ve sanatçısı, yalnız sözler ekrandayken LRCLIB'e gönderilir.
 - **Maçlar, kurlar ve güncelleme:** aşağıdaki kaynaklara yapılan düz istekler.
 - **Bildirimler ve Sıvı Cam:** yalnız bellekte işlenir, kaydedilmez ve gönderilmez.
+- **Telefona gönder:** dosya kendi ağından doğrudan telefonuna gider. Adres her seferinde rastgeledir, yalnız o dosyayı verir ve ekranı kapatınca çalışmaz. Bağlantı şifreli değildir (düz HTTP), bu yüzden herkese açık Wi-Fi'de özel dosya gönderme.
 - **YouTube:** kendi tarayıcındaki çerezler okunmaz. Adada giriş yaparsan oturum bilgisayarında kalır.
 
 Windows'un sistem dosyalarını değiştirmez. Yazdığı yerlerin tamamı:

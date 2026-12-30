@@ -5,7 +5,7 @@
 #include <cmath>
 
 Config cfg; HWND gWnd; Ui ui;
-enum { T_ANIM = 1, T_TICK, T_OPEN, T_GOAL, T_SECOND, T_MEDIA, T_WEB, T_WEBOFF, T_HOVER, T_GLASS, T_TOAST, T_SONG, T_WAVE, T_LYRIC, T_WELCOME, T_UPDATE, T_TEST };
+enum { T_ANIM = 1, T_TICK, T_OPEN, T_GOAL, T_SECOND, T_MEDIA, T_WEB, T_WEBOFF, T_HOVER, T_GLASS, T_TOAST, T_SONG, T_WAVE, T_LYRIC, T_WELCOME, T_UPDATE, T_SEND, T_TEST };
 enum { M_REFRESH = 1, M_AUTO, M_CENTER, M_FOLDER, M_QUIT, M_CITY, M_LIVE, M_REACT, M_WAVE, M_COVER, M_STATUS, M_SHOT, M_NOTE, M_LASTSHOT, M_TEAM, M_THEME = 20, M_LANG = 30, M_KEY = 40, M_PAGE = 50, M_DOWN = 60, M_UPDATES, M_CHECK, M_SETTINGS, M_SEARCH, M_COLORS, M_SIZES, M_LANGS, M_KEYS, M_ZOOM = 100 };
 
 static float scale = 1, curW = 120, curH = PILL_H, velW, velH, pillW = 120, targetW = 120, targetH = PILL_H, openT;
@@ -14,7 +14,7 @@ static HDC memDC; static HBITMAP dib; static HGDIOBJ oldBmp; static BYTE* bits; 
 static ULONGLONG lastFull, lastLive, lastWeather; static bool weatherBusy; static HWND before; static ULONGLONG muteUntil; static LARGE_INTEGER freq, prevT;
 
 static void rescale() { UINT d = GetDpiForWindow(gWnd); scale = (d ? d : 96) / 96.f * cfg.zoom / 100.f; }
-static bool isOpen() { return !hidden && (hover || menuOpen || ui.input || webTyping() || ui.welcome || ui.drop || GetTickCount64() < ui.goalUntil); }
+static bool isOpen() { return !hidden && (hover || menuOpen || ui.input || webTyping() || ui.welcome || ui.drop || ui.send.on || GetTickCount64() < ui.goalUntil); }
 static bool visited; // ada kendiliginden acildiktan sonra fare hic ustune geldi mi
 static void openWelcome(UINT ms) { ui.welcome = true; visited = false; SetTimer(gWnd, T_WELCOME, ms, nullptr); }
 static bool isToast() { return !hidden && !isOpen() && GetTickCount64() < ui.toastUntil; }
@@ -203,7 +203,7 @@ static void onLive(Match* m) {
         if (ours || theirs) { goal = true; ui.goalText = tr(L"GOL · ") + (ours ? ui.teamName : m->name); for (size_t i = m->goals.size(); i--;) if (m->goals[i].us == ours) { ui.goalText = tr(L"GOL · ") + m->goals[i].who + L" " + m->goals[i].min; break; } }
     }
     ui.data.live = *m; ui.data.hasLive = m->state != 0; delete m;
-    if (goal && !hidden && !ui.input && tabOn(P_MATCH)) { ui.page = P_MATCH; ui.goalUntil = GetTickCount64() + 7000; SetTimer(gWnd, T_GOAL, 7100, nullptr); }
+    if (goal && !hidden && !ui.input && !ui.send.on && tabOn(P_MATCH)) { ui.page = P_MATCH; ui.goalUntil = GetTickCount64() + 7000; SetTimer(gWnd, T_GOAL, 7100, nullptr); }
     update();
 }
 
@@ -335,7 +335,7 @@ static void appMenu(AppItem a) {
     if (!inside()) hover = false; update(); if (!animating) paint();
 }
 static void setPage(int p) {
-    if (p < 0 || p >= PAGES || p == ui.page) return;
+    if (p < 0 || p >= PAGES || p == ui.page) return; if (ui.page == P_SEND) sendStop();
     ui.from = ui.page; ui.fromScroll = ui.scroll; ui.dir = p > ui.page ? 1 : -1; ui.slide = 0; ui.scroll = 0; ui.note.clear(); if (!matchPage(p)) { ui.pick = false; if (ui.welcome && p != P_SETTINGS) { ui.welcome = false; hover = true; } } ui.page = p; if (p <= P_SCORERS && tabOn(std::min(p, int(P_MATCH)))) ui.home = p; if (matchPage(p)) ui.sub = p; if (animating) { layersNext(); buildLayers(); QueryPerformanceCounter(&prevT); } update();
 }
 // Tekerlek ekran degistirir. Listelerde once liste kayar; liste bitince, kisa bir duraklamadan sonraki tekerlek ekrana gecer.
@@ -355,8 +355,15 @@ static void wheel(int delta) {
 static wstring carry; // raftan surukleniyor olabilecek dosya
 static int hitAt(int x, int y) { float fx = x / scale - (curW - OPEN_W) / 2, fy = y / scale; for (size_t i = hits.size(); i--;) if (hits[i].r.Contains(fx, fy)) return hits[i].id; return HIT_NONE; }
 static void slide(int x) { int i = sliding; if (i < 0 || i >= int(ui.apps.size())) return; float fx = x / scale - (curW - OPEN_W) / 2; int v = int(std::clamp((fx - MIX_X - 6) / (MIX_W - 12), 0.f, 1.f) * 100 + .5f); if (v == ui.apps[i].level && !ui.apps[i].mute) return; ui.apps[i].level = v; ui.apps[i].mute = false; audioSet(i, v); paint(); }
+static void sendEnd() { KillTimer(gWnd, T_SEND); sendStop(); if (inside()) { hover = true; if (ui.page == P_SEND) setPage(ui.home); } else hover = false; update(); if (!animating) paint(); }
+static void sendTick() { // QR ekrani acikken saniyede bir: bitince ya da unutulunca kendiliginden kapanir
+    Sending& s = ui.send; if (!s.on) { KillTimer(gWnd, T_SEND); return; } ULONGLONG t = GetTickCount64() - s.since; if (sendBusy()) { if (s.state != SEND_DONE) s.since += std::min<ULONGLONG>(t, 1000); return; }
+    if (t > (s.state == SEND_DONE ? 6000u : s.state >= SEND_GONE ? 15000u : 300000u)) sendEnd(); else if (s.state == SEND_WAIT && t >= 15000 && t < 16500 && !animating) paint(); // 15 saniyede okunmadiysa guvenlik duvari ipucu cikar
+}
+static void sendEvent(int what, int v) { Sending& s = ui.send; if (!s.on) return; if (what == SEND_CUT) { if (s.state != SEND_MOVE) return; what = SEND_SEEN; } if (what == SEND_SEEN && s.state == SEND_DONE) return; s.state = what; s.pct = v; s.since = GetTickCount64(); if (isOpen() && ui.page == P_SEND && !animating) paint(); }
 static void shelfMenu(const wstring& path) {
-    int id = ask({ item(1, tr(L"Aç")), item(2, tr(L"Klasörde göster")), item(3, tr(L"Raftan çıkar")) }); if (!inside()) hover = false;
+    std::vector<MenuItem> m = { item(1, tr(L"Aç")) }; DWORD at = GetFileAttributesW(path.c_str()); if (path[0] != L'\\' && at != INVALID_FILE_ATTRIBUTES && !(at & FILE_ATTRIBUTE_DIRECTORY)) m.push_back(item(4, tr(L"Telefona gönder"))); m.push_back(item(2, tr(L"Klasörde göster"))); m.push_back(item(3, tr(L"Raftan çıkar")));
+    int id = ask(m); if (!inside()) hover = false; if (id == 4) { sendStart(path); SetTimer(gWnd, T_SEND, 1000, nullptr); setPage(P_SEND); if (!animating) paint(); return; }
     if (id == 1) { collapse(); if (runnable(path)) fileReveal(path); else appRun(path); } else if (id == 2) { collapse(); fileReveal(path); } else if (id == 3) shelfDrop(path); update(); if (!animating) paint();
 }
 static void leagueMenu() {
@@ -370,6 +377,7 @@ static void click(int x, int y) {
     for (size_t i = hits.size(); i--;) if (hits[i].r.Contains(fx, fy)) {
         int id = hits[i].id;
         if (id >= HIT_RES && id < HIT_RES + 5) { runResult(id - HIT_RES); return; }
+        if (id == HIT_SENDSTOP) { sendEnd(); return; } if (id == HIT_QR) { cfg.plainQr = !cfg.plainQr; saveConfig(); paint(); return; }
         if (id == HIT_SEARCH) { beginInput(IN_SEARCH); return; }
         if (id >= HIT_STAB && id < HIT_STAB + 4) { ui.setTab = id - HIT_STAB; ui.scroll = 0; paint(); return; }
         if (id >= HIT_SET && id < HIT_SET + ROWS) { auto l = settingsRows(ui.setTab); size_t k = size_t(ui.scroll + id - HIT_SET); if (k < l.size()) command(l[k].id); return; }
@@ -404,6 +412,7 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     case WM_TIMER:
         if (menuOpen && (w == T_SECOND || w == T_WAVE)) return 0; // menu acikken ada cizilmesin
         if (w == T_ANIM) step(); else if (w == T_TICK) tick(); else if (w == T_SECOND) { if (ui.mixer) refreshApps(); if (!animating) paint(); } else if (w == T_WAVE) waveTick(); else if (w == T_SONG) { KillTimer(h, w); if (ui.media.ok && ui.media.playing) showToast(TOAST_SONG, 3200); }
+        else if (w == T_SEND) sendTick();
         else if (w == T_WELCOME) { KillTimer(h, w); if (ui.welcome) { ui.welcome = false; update(); } }
         else if (w == T_UPDATE) { SetTimer(h, w, 86400000, nullptr); if (cfg.updates && ui.update != UPD_BUSY) updateCheck(); }
         else if (w == T_LYRIC) { watchLyrics(); if (!animating && !menuOpen) paint(); }
@@ -446,6 +455,7 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     case WM_HOTKEY: if (w == 1) onHotkey(); else if (w == 2) PostMessageW(h, WM_CLOSE, 0, 0); return 0;
     case WM_KEYDOWN: if (ui.input == IN_SEARCH && (w == VK_UP || w == VK_DOWN) && !ui.results.empty()) { int n = int(ui.results.size()); ui.sel = (ui.sel + (w == VK_DOWN ? 1 : n - 1)) % n; paint(); } return 0;
     case WM_SEARCH: searchReply(int(w), (void*)l, int(24 * scale + .5f)); if (ui.page == P_SEARCH && isOpen() && !animating) paint(); return 0;
+    case WM_SEND: if (sendMine(w)) sendEvent(int(w & 255), int(l)); return 0;
     case WM_SHELF: if (w == 1) { ShelfItem* x = (ShelfItem*)l; delete ui.got.icon; ui.got = *x; delete x; layersStale(); showToast(TOAST_FILE, 7000); if (isOpen() && ui.page == P_APPS && ui.raf) shelfLoad(); }
         else { auto* v = (std::vector<ShelfItem>*)l; ui.shelf.swap(*v); for (auto& x : *v) delete x.icon; delete v; if (isOpen() && ui.page == P_APPS && !animating) paint(); } return 0;
     case WM_UPDATE: { wstring* v = (wstring*)l; ui.update = int(w); if (w == UPD_READY) { ui.newVersion = *v; if (!askedUpdate) showToast(TOAST_UPDATE, 9000); } else if (w == UPD_FAILED) showToast(TOAST_UPDATE, 5000); askedUpdate = false; delete v; if (!animating) paint(); return 0; }
@@ -485,7 +495,7 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     case WM_DISPLAYCHANGE: case WM_SETTINGCHANGE: paint(); return 0;
     case WM_TIMECHANGE: tick(); return 0;
     case WM_CLOSE: appsDrop(false); shotWatch(false); notesWatch(false, 0); downloadsWatch(false, 0); watchWeb(false); webClose(); DestroyWindow(h); return 0; // YouTube penceresi adadan once kapanir
-    case WM_DESTROY: framesStop(); mediaStop(); appbar(ABM_REMOVE); PostQuitMessage(0); return 0;
+    case WM_DESTROY: sendStop(); framesStop(); mediaStop(); appbar(ABM_REMOVE); PostQuitMessage(0); return 0;
     }
     if (msg == taskbar && taskbar) { appbar(ABM_NEW); return 0; }
     return DefWindowProcW(h, msg, w, l);

@@ -24,12 +24,23 @@ add(16, 1, 184, "Çalan bir şey yok"); add(13, 0, 184, "Spotify'da bir şarkı 
 add(13, 0, 160, "uygulamayı açar", "hesaplar", "yüzde ekler", "çevirir"); add(14, 0, 270, "Uygulama, hesap ya da döviz"); add(12, 0, 96, "günlük kur", "Enter ile kopyala", "Kopyalandı")
 add(12, 0, 66, "Ekle", "Aç"); add(12, 0, 116, "Kalan süre", "Durum"); add(12, 1, 128, "Saat belli değil", "Oynanıyor", "Bitti", "Süper Kupa", "Türkiye Kupası", "Şampiyonlar Ligi", "Avrupa Ligi", "Konferans Ligi")
 add(13, 0, 74, "Yarın"); add(13, 0, 56, " maç"); add(13, 0, 160, "başka program kullanıyor", "Olmadı, tekrar dene"); add(12, 0, 118, "Açık", "Az bulutlu", "Parçalı bulutlu", "Bulutlu", "Sisli", "Çisenti", "Yağmurlu", "Karlı", "Sağanak", "Kar sağanağı", "Gök gürültülü", "Hava alınamadı")
+add(13, 1, 116, "Vazgeç", "Tamam"); add(14, 0, 270, "Telefona gönder")
 bad = 0
 for keys, s, b, room in R:
     for k in keys:
         for i, t in enumerate(T[k]):
             if k == " maç": t = "16" + t
             if w(t, s, b) > room: bad += 1; print("%s  %-45s %3.0f > %d" % (L[i], t, w(t, s, b), room))
+def wrap(t, s, b, room):  # draw.cpp'deki wrapped ile ayni
+    l = []
+    for k in t.split(" "):
+        if l and w(l[-1] + " " + k, s, b) <= room: l[-1] += " " + k
+        else: l.append(k)
+    return l
+for a, b in (("Kamerayla okut", "Telefonun aynı Wi-Fi'de olmalı"), ("Kamerayla okut", "Açılmıyorsa Windows Güvenlik Duvarı'nda izin ver"), ("Telefon bağlandı", "Telefonda İndir'e dokun"), ("Gönderiliyor", "Telefondaki sayfayı kapatma"), ("Gönderildi", "Dosya telefonuna indi"), ("Dosya açılamadı", "Taşınmış ya da silinmiş olabilir"), ("Ağ bağlantısı yok", "Bilgisayarı Wi-Fi'ye ya da kabloya bağla")):
+    for i in range(8):
+        x, y = wrap(T[a][i], 16, 1, 122), wrap(T[b][i], 13, 0, 122); wide = [t for t in x if w(t, 16, 1) > 122] + [t for t in y if w(t, 13, 0) > 122]
+        if wide or len(x) > 2 or 22 * len(x) + 18 * len(y) > 116: bad += 1; print(L[i], "telefon ekrani", x, y, "genis:", wide)
 def row(name, keys, pad, room, size=12):
     global bad
     for i in range(8):

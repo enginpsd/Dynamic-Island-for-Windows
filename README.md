@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](README.tr.md)
 
-A small island that sits at the top centre of your Windows screen. Closed, it shows the time, the day and the weather. Move the mouse over it and it opens: music and lyrics, YouTube, your apps and files, search, and live football for your team.
+A small island that sits at the top centre of your Windows screen. Closed, it shows the time, the day and the weather. Move the mouse over it and it opens: music and lyrics, YouTube, your apps and files, search, and live football for your team. It can also send a file to your phone with a QR code, with nothing to install on the phone.
 
 **[Download DynamicIsland.exe](../../releases/latest/download/DynamicIsland.exe)** · Windows 10 (1809 or later) and Windows 11, 64-bit · one file, about 1 MB · no admin rights
 
@@ -54,6 +54,19 @@ Time, date, current weather and a 4-day forecast. The city is changed in Setting
 - **Apps:** the apps you use most, opened with one click. **Add** pins an app or folder. Right-click an app to pin, unpin or hide it.
 - **Shelf:** a place to keep files for a moment. Drop a file on the island, then drag it out into another folder or program later. Files stay where they are; the shelf only remembers their location. Right-click a file to open it, show it in its folder or remove it.
 - Finished downloads land on the shelf too.
+
+### Send to phone
+Get a photo, video or document onto your phone without an app, an account or a cable:
+
+1. Drop the file on the island so it lands on the shelf.
+2. Right-click it and choose **Send to phone**.
+3. Scan the QR code with your phone's camera and tap **Download**.
+
+![Send to phone in four themes](docs/send.png)
+
+The island shows the progress and closes by itself when the file has arrived. Photos and videos also open as a preview on the phone; press and hold a photo to save it to your gallery. The QR code follows the color of your theme.
+
+Both devices must be on the same Wi-Fi or home network. Works with iPhone and Android, one file at a time, not folders.
 
 ### Match
 Four tabs at the top:
@@ -117,6 +130,8 @@ Right-click the island > **Settings**.
 | Song is not shown | Start a song in Spotify on this computer, not on your phone |
 | Notifications don't appear | Windows Settings > Privacy > Notifications, and allow access |
 | The shortcut does nothing | Another program may be using it. Choose another one in Settings > General > Shortcut |
+| The camera doesn't read the QR code | Some older cameras can't read light codes on a dark background. Click the code to switch to classic black and white; the choice is remembered |
+| The phone can't open the page after scanning | Check that both are on the same Wi-Fi, not a guest network. Windows may ask for network access the first time; allow it. If you missed it: Windows Security > Firewall > Allow an app through firewall, and tick `DynamicIsland` for the network type you use |
 | No lyrics | Not every song is in the lyrics database |
 | The island is in the wrong place | Settings > About > Center the island |
 | Anything else | Settings > About > Diagnostics, then open an [issue](../../issues) with that text |
@@ -129,6 +144,7 @@ There is no account and no tracking. The program connects to the internet only f
 - **Lyrics:** the song title and artist go to LRCLIB, only while lyrics are on screen.
 - **Football, exchange rates and updates:** plain requests to the sources listed below.
 - **Notifications and Liquid Glass:** processed in memory. They are not saved or sent anywhere.
+- **Send to phone:** the file goes straight from your computer to the phone over your own network. The address is random each time, serves only that one file and stops working when you close the screen. The connection is not encrypted (plain HTTP), so don't send private files over a public Wi-Fi.
 - **YouTube:** cookies in your own browser are not read. If you sign in on the island, that session stays on your computer.
 
 It does not change Windows system files. This is everything it writes:

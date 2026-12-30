@@ -7,12 +7,12 @@ using std::min; using std::max; // gdiplus.h bunlari bekliyor
 #include <gdiplus.h>
 using namespace Gdiplus;
 
-enum { P_TODAY, P_MUSIC, P_YOUTUBE, P_APPS, P_MATCH, P_FIXTURE, P_TABLE, P_SCORERS, P_SETTINGS, P_SEARCH, PAGES }; inline bool matchPage(int p) { return p >= P_MATCH && p <= P_SCORERS; }
+enum { P_TODAY, P_MUSIC, P_YOUTUBE, P_APPS, P_MATCH, P_FIXTURE, P_TABLE, P_SCORERS, P_SETTINGS, P_SEARCH, P_SEND, PAGES }; inline bool matchPage(int p) { return p >= P_MATCH && p <= P_SCORERS; }
 inline bool tabOn(int p) { return p == P_TODAY || !(cfg.hide >> p & 1); } // ayarlardan gizlenen sayfalar
 const int TABS = P_MATCH + 1; // sagda 5 simge; mac sekmesinin icinde P_MATCH..P_SCORERS alt sayfalari var
 enum { IN_NONE, IN_CITY, IN_YOUTUBE, IN_SEARCH };
 enum { MEDIA_TOGGLE, MEDIA_NEXT, MEDIA_PREV, MEDIA_SEEK };
-enum { HIT_NONE, HIT_LINK, HIT_SEG, HIT_CITY, HIT_YOUTUBE, HIT_BROWSER, HIT_GO, HIT_SPOTIFY, HIT_TOGGLE, HIT_NEXT, HIT_PREV, HIT_SEEK, HIT_MIXER, HIT_LYRICS, HIT_VOL = 20, HIT_MUTE = 25, HIT_TAB = 30, HIT_SUB = 40, HIT_APP = 50, HIT_TEAM = 70, HIT_LEAGUE = 80, HIT_RETRY, HIT_ASEG = 90, HIT_CLEAR = 92, HIT_SET = 100, HIT_STAB = 110, HIT_RES = 120, HIT_SEARCH = 130 };
+enum { HIT_NONE, HIT_LINK, HIT_SEG, HIT_CITY, HIT_YOUTUBE, HIT_BROWSER, HIT_GO, HIT_SPOTIFY, HIT_TOGGLE, HIT_NEXT, HIT_PREV, HIT_SEEK, HIT_MIXER, HIT_LYRICS, HIT_VOL = 20, HIT_MUTE = 25, HIT_TAB = 30, HIT_SUB = 40, HIT_APP = 50, HIT_TEAM = 70, HIT_LEAGUE = 80, HIT_RETRY, HIT_ASEG = 90, HIT_CLEAR = 92, HIT_SET = 100, HIT_STAB = 110, HIT_RES = 120, HIT_SEARCH = 130, HIT_SENDSTOP, HIT_QR };
 // ---- izgara ---- Butun ekranlar bu olculeri kullanir; yeni bir sey eklerken de bunlara uy.
 // Ada > kart > kart icindeki parca. Ic kose = dis kose - aradaki bosluk.
 const float P = 12, GAP = 8, CW = 328, CH = 232, X0 = P, Y0 = P, X1 = X0 + CW, INSET = 16, T0 = X0 + INSET, T1 = X1 - INSET, TW = T1 - T0; // kartlar X0..X1, yazilar T0..T1
@@ -35,6 +35,10 @@ struct MediaReply { Media m; Bitmap* art; bool artNew; DWORD color; };
 wstring sourceName(const wstring& id); void mediaFast(bool on);
 struct ShelfItem { wstring path, name; Bitmap* icon = nullptr; bool down = false; }; // down: yeni indirilen
 void shelfLoad(int px = 0); void shelfAdd(const wstring& p); void shelfDrop(const wstring& p); void downloadsWatch(bool on, int px); bool runnable(const wstring& p); void fileReveal(const wstring& p); Bitmap* fileIcon(const wstring& path, int px);
+// Telefona gonder
+enum { SEND_WAIT, SEND_SEEN, SEND_MOVE, SEND_DONE, SEND_CUT, SEND_GONE, SEND_NONET };
+struct Sending { bool on = false; int state = SEND_WAIT, side = 0, pct = 0; int64_t size = 0; ULONGLONG since = 0; wstring name; std::vector<char> code; }; // code: QR kareleri, side x side
+void sendStart(const wstring& path); void sendStop(); bool sendBusy(); bool sendMine(WPARAM w); wstring sizeText(int64_t n); int qrMake(const std::string& s, std::vector<char>& out);
 enum { RES_APP, RES_COPY, RES_NOTE, RES_YOUTUBE, RES_WEB };
 struct Result { int kind; wstring title, sub, target; };
 void searchOpen(); void searchClose(); void searchUpdate(int px); void searchReply(int kind, void* p, int px); Bitmap* searchIcon(const wstring& target);
@@ -67,7 +71,7 @@ void webShow(const RECT& r, int radius); void webMove(const RECT& r); void webHi
 struct Ui {
     Weather weather; Media media; Bitmap* art = nullptr; int input = IN_NONE, home = P_TODAY, sub = P_MATCH, from = P_TODAY, fromScroll = 0, dir = 1; float slide = 1; // slide: sayfa gecisi, 0'dan 1'e
     int toast = TOAST_SONG, volume = 0, battery = 0; bool muted = false, charging = false, mixer = false; ULONGLONG toastUntil = 0; float toastA = 0, bars[4] = {}, tint[3] = {}, tintA = 0; DWORD color = 0; std::vector<AppSound> apps; std::vector<AppItem> launch; bool launchOk = false, drop = false, lyrics = false; Lyrics words; Shot shot = {}; Note mail;
-    bool raf = false; int side = 0, setTab = 0, sel = 0, update = UPD_IDLE; wstring newVersion; std::vector<ShelfItem> shelf; ShelfItem got; std::vector<Result> results;
+    bool raf = false; int side = 0, setTab = 0, sel = 0, update = UPD_IDLE; wstring newVersion; std::vector<ShelfItem> shelf; ShelfItem got; std::vector<Result> results; Sending send;
     bool waving() const { return cfg.wave && media.ok && media.playing; }
     float toastW() const { return toast >= TOAST_NOTE ? 336.f : toast == TOAST_SONG ? 300.f : toast == TOAST_SHOT ? 276.f : 232.f; } float toastH() const { return toast >= TOAST_SHOT ? 64.f : toast == TOAST_SONG ? 60.f : 40.f; }
     int rows(int p) const { return matchPage(p) && picking() ? APP_ROWS : p == P_MUSIC ? lyrics ? 5 : MIX_ROWS : p == P_APPS ? APP_ROWS : ROWS; }
@@ -76,7 +80,7 @@ struct Ui {
     wstring teamName, goalText; ULONGLONG goalUntil = 0;
     bool pick = false, welcome = false; int pending = -1; wstring pickLeague, pickLoaded; std::vector<Team> pickTeams; // takim secme ekrani
     bool picking() const { return pick || !cfg.team; }
-    int listSize(int p) const { return p == P_SETTINGS ? int(settingsRows(setTab).size()) : p == P_SEARCH ? 0 : p == P_APPS && raf ? (int(shelf.size()) + APP_COLS - 1) / APP_COLS : matchPage(p) && picking() ? (int(pickTeams.size()) + APP_COLS - 1) / APP_COLS : p == P_APPS ? int(launch.size()) / APP_COLS + 1 : p == P_MUSIC && lyrics ? (words.synced ? 0 : int(words.lines.size())) : p == P_MUSIC ? (mixer ? int(apps.size()) : 0) : p == P_FIXTURE ? int((seg[p] ? data.past : data.next).size()) : p == P_TABLE ? int(data.table[seg[p]].size()) : p == P_SCORERS ? int(data.scorers[seg[p]].size()) : 0; }
+    int listSize(int p) const { return p == P_SETTINGS ? int(settingsRows(setTab).size()) : p == P_SEARCH || p == P_SEND ? 0 : p == P_APPS && raf ? (int(shelf.size()) + APP_COLS - 1) / APP_COLS : matchPage(p) && picking() ? (int(pickTeams.size()) + APP_COLS - 1) / APP_COLS : p == P_APPS ? int(launch.size()) / APP_COLS + 1 : p == P_MUSIC && lyrics ? (words.synced ? 0 : int(words.lines.size())) : p == P_MUSIC ? (mixer ? int(apps.size()) : 0) : p == P_FIXTURE ? int((seg[p] ? data.past : data.next).size()) : p == P_TABLE ? int(data.table[seg[p]].size()) : p == P_SCORERS ? int(data.scorers[seg[p]].size()) : 0; }
     int clampScroll(int total) { return scroll = std::clamp(scroll, 0, std::max(0, total - rows(page))); }
     const Match* current() const {
         const Match* n = nullptr; for (auto& m : data.next) if (phaseOf(m) != 2) { n = &m; break; }
