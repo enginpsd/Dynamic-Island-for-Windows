@@ -6,8 +6,8 @@
 11 RCDATA "fonts/inter-semibold.ttf"
 12 RCDATA "fonts/inter-display-semibold.ttf"
 1 VERSIONINFO
-FILEVERSION 0,19,0,0
-PRODUCTVERSION 0,19,0,0
+FILEVERSION 0,19,1,0
+PRODUCTVERSION 0,19,1,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -15,7 +15,7 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Dynamic Island for Windows"
       VALUE "ProductName", "Dynamic Island for Windows"
-      VALUE "FileVersion", "0.19.0"
+      VALUE "FileVersion", "0.19.1"
       VALUE "OriginalFilename", "DynamicIsland.exe"
     END
   END
