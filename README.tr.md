@@ -168,6 +168,8 @@ Linux ya da WSL'de derleme:
 
 Kendi derlemende güncelleme denetimi için `-DISLAND_REPO=sahip/depo` ekle. GitHub Actions bunu kendisi yapar.
 
+**Sessiz kurulum:** `DynamicIsland.exe --silent` hiç pencere açmadan kurar, `DynamicIsland.exe --kaldir --silent` programı ayarlarıyla birlikte kaldırır.
+
 **Yeni sürüm:** `src/app.h`, `res/app.rc` ve `res/app.manifest` içindeki sürümü artır, `main` dalına gönder. O sürüm daha önce yayınlanmadıysa Actions exe'yi derler ve yayınlar.
 
 **Çeviriler:** `tools/ceviriler.txt` dosyasını düzenle, `python3 tools/dil-tablosu.py` ile tabloyu yenile, `python3 tools/sigar-mi.py` ile yazıların sığdığına bak.

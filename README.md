@@ -168,6 +168,8 @@ Build on Linux or WSL:
 
 Add `-DISLAND_REPO=owner/repo` to enable the update check in your own build. GitHub Actions does this for you.
 
+**Unattended:** `DynamicIsland.exe --silent` installs without any window, `DynamicIsland.exe --kaldir --silent` removes the program and its settings.
+
 **Releasing:** raise the version in `src/app.h`, `res/app.rc` and `res/app.manifest`, then push to `main`. If that version has not been released yet, Actions builds the exe and publishes it.
 
 **Translations:** edit `tools/ceviriler.txt`, run `python3 tools/dil-tablosu.py` to rebuild the table, then `python3 tools/sigar-mi.py` to check that the texts fit.
