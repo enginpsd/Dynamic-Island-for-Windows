@@ -502,7 +502,8 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
 }
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmd, int) {
-    if (wcsstr(cmd, L"--kaldir")) { loadConfig(); uninstall(); return 0; }
+    if (wcsstr(cmd, L"--kaldir")) { loadConfig(); uninstall(wcsstr(cmd, L"--silent") != nullptr); return 0; }
+    if (wcsstr(cmd, L"--silent")) return silentInstall(true) ? 0 : 1;
     if (wcsstr(cmd, L"--guncelle")) { loadConfig(); silentInstall(); return 0; }
 #ifndef ISLAND_TEST
     if (offerInstall()) return 0;

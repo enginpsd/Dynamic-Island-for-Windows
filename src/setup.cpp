@@ -75,15 +75,18 @@ bool offerInstall() {
     if (a != IDYES) return false;
     return silentInstall();
 }
-bool silentInstall() {
+// quiet: winget gibi araclar icin; hic pencere acmaz, sonucu cikis koduyla bildirir
+bool silentInstall(bool quiet) {
     wstring me = self(), exe = programExe(); if (!lstrcmpiW(me.c_str(), exe.c_str())) return true;
     closeRunning(APP, APP L".exe", programExe()); adoptOld(); const bool boot = GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES || autoStart(); SHCreateDirectoryExW(nullptr, programDir().c_str(), nullptr);
     bool copied = false; DWORD err = 0; for (int i = 0; i < 10 && !(copied = CopyFileW(me.c_str(), exe.c_str(), FALSE)); ++i) { err = GetLastError(); Sleep(400); } // antiviris dosyayi kisa sure tutabilir
-    if (!copied) { MessageBoxW(nullptr, (tr(L"Yeni sürüm kopyalanamadı (hata ") + std::to_wstring(err) + tr(L").\n\nBilgisayarı yeniden başlatıp tekrar dene.")).c_str(), TITLE, MB_ICONWARNING | MB_SETFOREGROUND); return true; }
+    if (!copied && quiet) return false; if (!copied) { MessageBoxW(nullptr, (tr(L"Yeni sürüm kopyalanamadı (hata ") + std::to_wstring(err) + tr(L").\n\nBilgisayarı yeniden başlatıp tekrar dene.")).c_str(), TITLE, MB_ICONWARNING | MB_SETFOREGROUND); return true; }
     if (boot) setReg(RUN, APP, L"\"" + exe + L"\""); // guncellemede kullanicinin secimi korunur
-    setReg(UNINST, L"DisplayName", TITLE); setReg(UNINST, L"DisplayVersion", APP_VERSION); setReg(UNINST, L"DisplayIcon", exe); setReg(UNINST, L"InstallLocation", programDir()); setReg(UNINST, L"UninstallString", L"\"" + exe + L"\" --kaldir");
+    setReg(UNINST, L"DisplayName", TITLE); setReg(UNINST, L"DisplayVersion", APP_VERSION); setReg(UNINST, L"DisplayIcon", exe); setReg(UNINST, L"InstallLocation", programDir()); setReg(UNINST, L"Publisher", L"enginpsd"); setReg(UNINST, L"UninstallString", L"\"" + exe + L"\" --kaldir"); setReg(UNINST, L"QuietUninstallString", L"\"" + exe + L"\" --kaldir --silent");
     DWORD one = 1; RegSetKeyValueW(HKEY_CURRENT_USER, UNINST, L"NoModify", REG_DWORD, &one, 4); RegSetKeyValueW(HKEY_CURRENT_USER, UNINST, L"NoRepair", REG_DWORD, &one, 4);
-    ShellExecuteW(nullptr, L"open", exe.c_str(), nullptr, programDir().c_str(), SW_SHOWNORMAL); return true;
+    if (IsUserAnAdmin()) ShellExecuteW(nullptr, L"open", L"explorer.exe", (L"\"" + exe + L"\"").c_str(), nullptr, SW_SHOWNORMAL); // yonetici olarak calisan ada dosya suruklemeyi alamaz, Explorer normal yetkiyle acar
+    else ShellExecuteW(nullptr, L"open", exe.c_str(), nullptr, programDir().c_str(), SW_SHOWNORMAL);
+    return true;
 }
 // Yalniz kendi klasorumuz icin: baglantilari izlemeden icindekilerle siler.
 static void removeTree(const wstring& d) {
@@ -93,8 +96,8 @@ static void removeTree(const wstring& d) {
     FindClose(h); RemoveDirectoryW(d.c_str());
 }
 static void wipe(const wstring& dir, const wchar_t* pattern) { WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\" + pattern).c_str(), &f); if (h == INVALID_HANDLE_VALUE) return; do if (!(f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) DeleteFileW((dir + L"\\" + f.cFileName).c_str()); while (FindNextFileW(h, &f)); FindClose(h); }
-void uninstall() {
-    if (MessageBoxW(nullptr, tr(L"Dynamic Island for Windows, ayarları ve indirdiği logolarla birlikte kaldırılsın mı?"), TITLE, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES) return;
+void uninstall(bool quiet) {
+    if (!quiet && MessageBoxW(nullptr, tr(L"Dynamic Island for Windows, ayarları ve indirdiği logolarla birlikte kaldırılsın mı?"), TITLE, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES) return;
     closeRunning(APP, APP L".exe", programExe()); wstring d = dataDir(); DeleteFileW((d + L"\\uygulamalar.txt").c_str()); wipe(d, L"ek-maclar-*.txt"); DeleteFileW((d + L"\\raf.txt").c_str()); removeTree(d + L"\\web"); DeleteFileW((d + L"\\WebView2Loader.dll").c_str()); wipe(d + L"\\logo", L"*.p*"); RemoveDirectoryW((d + L"\\logo").c_str()); wipe(d + L"\\ekran", L"*.png"); RemoveDirectoryW((d + L"\\ekran").c_str()); wipe(d + L"\\turnuva", L"*.png"); RemoveDirectoryW((d + L"\\turnuva").c_str()); DeleteFileW(ini().c_str()); DeleteFileW((d + L"\\ek-maclar.txt").c_str()); RemoveDirectoryW(d.c_str());
     RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN, APP); RegDeleteKeyW(HKEY_CURRENT_USER, UNINST);
     if (lstrcmpiW(self().c_str(), programExe().c_str())) { DeleteFileW(programExe().c_str()); RemoveDirectoryW(programDir().c_str()); return; }

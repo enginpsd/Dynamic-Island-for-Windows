@@ -11,7 +11,7 @@
 #include <cstdint>
 #define APP L"DynamicIsland"                  // klasor, exe ve kayit adi
 #define TITLE L"Dynamic Island for Windows"     // gorunen ad
-#define APP_VERSION L"0.19.0"
+#define APP_VERSION L"0.19.1"
 
 using std::wstring;
 
@@ -82,6 +82,6 @@ bool loadConfig(); /* true: ilk acilis */ void saveConfig(); void saveTeam();
 bool autoStart(); void setAutoStart(bool on);
 enum { LNG_TR = 1, LNG_EN, LNG_DE, LNG_FR, LNG_ES, LNG_IT, LNG_PT, LNG_RU, LNG_AZ, LNG_COUNT }; // ayar.ini'deki dil; 0: Windows'unki
 int lang(); const wchar_t* langCode(); wchar_t thousands(); wchar_t decimal(); const wchar_t* tr(const wchar_t* s); inline wstring tr(const wstring& s) { return tr(s.c_str()); } // lang.cpp
-bool silentInstall();                    // guncelleme: sormadan yerine gecer
+bool silentInstall(bool quiet = false);                    // guncelleme: sormadan yerine gecer
 bool offerInstall();                     // true: kurulan kopya basladi, bu surec kapansin
-void uninstall();
+void uninstall(bool quiet);
