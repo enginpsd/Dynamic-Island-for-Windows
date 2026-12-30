@@ -24,7 +24,7 @@ struct Hit { RectF r; int id; };
 struct Palette { DWORD ground, ink, accent; bool pale() const { return ink != 0xFFFFFF; } }; // zemin, yazi, vurgu
 enum { THEME_BLACK, THEME_WHITE, THEME_TEAM, THEME_GLASS, THEME_COUNT }; extern const wchar_t* const THEME_NAMES[THEME_COUNT];
 Palette palette(); void teamPalette(); float contrast(DWORD a, DWORD b); DWORD mainColor(Gdiplus::Bitmap* b);
-void glassDraw(BYTE* bits, int w, int h, int stride, const RECT& at, const RECT& want, float radius, float scale); bool glassRefresh(const RECT& r, float scale); void glassProbe(const RECT& r, const BYTE* bits, int stride); void glassFree();
+void glassDraw(BYTE* bits, int w, int h, int stride, const RECT& at, HWND wnd, float radius, float scale); bool glassTick(HWND wnd, const RECT& a, const BYTE* bits, int stride, float scale); int glassMode(); void glassFree();
 extern std::vector<Hit> hits;
 
 struct Media {

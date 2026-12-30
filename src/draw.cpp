@@ -475,7 +475,7 @@ static void canvas(Graphics& q, float scale) {
     q.SetPixelOffsetMode(PixelOffsetModeHalf); q.SetTextRenderingHint(TextRenderingHintAntiAlias); q.SetInterpolationMode(InterpolationModeHighQualityBilinear); q.ScaleTransform(scale, scale);
 }
 static void ground(BYTE* bits, int w, int h, int stride, float scale, const RECT& at, const RECT& want) {
-    if (cfg.theme == THEME_GLASS) glassDraw(bits, w, h, stride, at, want, std::min(float(h) / 2, R_OUT * scale), scale); else islandGround(bits, w, h, stride, ui.tint, (R_OUT + .5f) * scale, scale);
+    if (cfg.theme == THEME_GLASS) glassDraw(bits, w, h, stride, at, gWnd, std::min(float(h) / 2, R_OUT * scale), scale); else islandGround(bits, w, h, stride, ui.tint, (R_OUT + .5f) * scale, scale);
 }
 static int openX(int w, float scale) { return int(std::floor((float(w) - OPEN_W * scale) / 2 + .5f)); }
 // Duran ada: dogrudan cizilir

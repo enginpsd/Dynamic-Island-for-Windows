@@ -9,7 +9,7 @@
 #include <cstdint>
 #define APP L"DynamicIsland"                  // klasor, exe ve kayit adi
 #define TITLE L"Dynamic Island for Windows"     // gorunen ad
-#define APP_VERSION L"0.18.0"
+#define APP_VERSION L"0.18.1"
 
 using std::wstring;
 
